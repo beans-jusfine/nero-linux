@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
+# What a boot of the Arch image to the console's prompt plus a first exec
+# reads; record with KW_DISTRO_TRACE=1 guest/build.sh distro arch.
+etc/resolv.conf
+usr/share/terminfo/l/linux
