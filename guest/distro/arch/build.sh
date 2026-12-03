@@ -65,6 +65,7 @@ PY
 
 tar -xf "$normalized" -C "$stage" --no-same-owner --no-same-permissions
 chmod -R u+rwX "$stage"
+mkdir -p "$stage/usr/lib"
 echo arch > "$stage/usr/lib/kw-distro"
 
 install_tree "$here/rootfs" "$stage"
