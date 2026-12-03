@@ -63,7 +63,7 @@ with tarfile.open(src, "r:") as inp:
             out.addfile(member, stream)
 PY
 
-tar -xf "$normalized" -C "$stage" --no-same-owner
+tar -xf "$normalized" -C "$stage" --no-same-owner --no-same-permissions
 chmod -R u+rwX "$stage"
 echo arch > "$stage/usr/lib/kw-distro"
 
