@@ -19,6 +19,8 @@ setup_packages() {
 			pacman-key --init >>/var/log/kw-arch-firstboot.log 2>&1 || return
 			pacman-key --populate >>/var/log/kw-arch-firstboot.log 2>&1 || return
 		fi
+		pacman-key --keyserver hkps://keyserver.ubuntu.com --recv-keys C43E3B9B9CE3F35E97AEF93873556FFF735F691D >>/var/log/kw-arch-firstboot.log 2>&1 || return
+		pacman-key --lsign-key C43E3B9B9CE3F35E97AEF93873556FFF735F691D >>/var/log/kw-arch-firstboot.log 2>&1 || return
 		pacman -Syu --noconfirm sudo >>/var/log/kw-arch-firstboot.log 2>&1
 	fi
 }
