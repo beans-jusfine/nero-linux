@@ -78,6 +78,14 @@ with tarfile.open(src, "r:") as inp, tarfile.open(dst, "w", format=tarfile.GNU_F
 PY
 tar -xf "$extract_tar" -C "$stage" --no-same-owner --no-same-permissions
 chmod -R u+rwX "$stage"
+
+# Some Arch ARM bootstrap snapshots keep the actual filesystem in a
+# root.aarch64/ directory alongside the archive's wrapper entries. Flatten
+# that known root layout before applying the guest overlay.
+if [ -d "$stage/root.aarch64/etc" ] && [ -d "$stage/root.aarch64/usr" ]; then
+	cp -a "$stage/root.aarch64/." "$stage/"
+	rm -rf "$stage/root.aarch64"
+fi
 mkdir -p "$stage/usr/lib"
 echo arch > "$stage/usr/lib/kw-distro"
 
