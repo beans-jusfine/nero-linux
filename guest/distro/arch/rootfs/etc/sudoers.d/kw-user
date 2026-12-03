@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
 # The default NERO/Unkernel guest user may administer this disposable VM.
+
 user ALL=(ALL:ALL) NOPASSWD: ALL
