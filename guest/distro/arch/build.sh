@@ -40,9 +40,8 @@ with tarfile.open(src, "r:") as inp:
     members = inp.getmembers()
     names = [clean(m.name) for m in members if clean(m.name)]
     first = next((n for n in names if n), "")
-    root = first.split("/", 1)[0] if "/" in first else ""
-    if root and not all(n == root or n.startswith(root + "/") for n in names):
-        root = ""
+    candidate = first.split("/", 1)[0] if first else ""
+    root = candidate if candidate and all(n == candidate or n.startswith(candidate + "/") for n in names) else ""
     with tarfile.open(dst, "w", format=tarfile.GNU_FORMAT) as out:
         for member in members:
             name = clean(member.name)
