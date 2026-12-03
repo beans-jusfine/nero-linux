@@ -23,6 +23,12 @@ Things to try
                     Installed into ~/.local/bin the first time you run
                     one (claude and opencode are 250-360 MB, so they
                     need the data disk or plenty of memory).
+@if arch
+  sudo pacman -S fastfetch
+                    Install Fastfetch from the ARMv8-A community repository.
+                    The first boot installs sudo; check /var/log/kw-arch-firstboot.log
+                    if it is not available yet.
+@end
 @if debian
   docker run --rm -it alpine
                     Docker is installed and started the first time you
