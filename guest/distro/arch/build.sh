@@ -52,6 +52,10 @@ with tarfile.open(src, "r:") as inp:
                 member.name = name
             if not member.name:
                 continue
+            if root and member.islnk():
+                target = member.linkname.lstrip("./")
+                if target.startswith(root + "/"):
+                    member.linkname = target[len(root) + 1:]
             stream = inp.extractfile(member) if member.isfile() else None
             out.addfile(member, stream)
 PY
