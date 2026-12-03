@@ -94,7 +94,10 @@ for f in passwd shadow gshadow; do
 	[ ! -f "$stage/etc/$f" ] || sed -i '/^alarm:/d' "$stage/etc/$f"
 done
 for f in passwd group gshadow; do
-	[ ! -f "$stage/etc/$f" ] || awk -F: 'BEGIN{OFS=":"} $1 != "alarm" && $3 != 1000 {print}' "$stage/etc/$f" > "$stage/etc/$f.kw" && mv "$stage/etc/$f.kw" "$stage/etc/$f"
+	if [ -f "$stage/etc/$f" ]; then
+		awk -F: 'BEGIN{OFS=":"} $1 != "alarm" && $3 != 1000 {print}' "$stage/etc/$f" > "$stage/etc/$f.kw"
+		mv "$stage/etc/$f.kw" "$stage/etc/$f"
+	fi
 done
 rm -rf "$stage/home/alarm"
 
