@@ -61,6 +61,8 @@ chmod -R u+rwX "$stage"
 echo arch > "$stage/usr/lib/kw-distro"
 
 install_tree "$here/rootfs" "$stage"
+# Arch normally points /usr/bin/init at systemd; this guest supplies its own PID 1.
+ln -sfn /usr/local/sbin/kw-init "$stage/usr/bin/init"
 chmod 440 "$stage/etc/sudoers.d/kw-user"
 chmod 755 "$stage/usr/local/sbin/kw-init"
 
