@@ -82,6 +82,7 @@ install_tree() {
 
 # install_common DEST
 install_common() {
+	need_zig
 	"${cc_guest[@]}" -o "$1/usr/bin/glimmer" "$guest/src/glimmer.c"
 	chmod 755 "$1/usr/bin/glimmer"
 }
