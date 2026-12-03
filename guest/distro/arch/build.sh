@@ -32,16 +32,20 @@ zstd -q -d -f "$ARCH_TARBALL" -o "$raw"
 python3 -I - "$raw" "$normalized" <<'PY'
 import sys, tarfile
 src, dst = sys.argv[1:]
+def clean(name):
+    while name.startswith("./"):
+        name = name[2:]
+    return name.rstrip("/")
 with tarfile.open(src, "r:") as inp:
     members = inp.getmembers()
-    names = [m.name.lstrip("./") for m in members if m.name not in ("", ".", "./")]
+    names = [clean(m.name) for m in members if clean(m.name)]
     first = next((n for n in names if n), "")
     root = first.split("/", 1)[0] if "/" in first else ""
     if root and not all(n == root or n.startswith(root + "/") for n in names):
         root = ""
     with tarfile.open(dst, "w", format=tarfile.GNU_FORMAT) as out:
         for member in members:
-            name = member.name.lstrip("./")
+            name = clean(member.name)
             if root:
                 if name == root:
                     continue
@@ -53,7 +57,7 @@ with tarfile.open(src, "r:") as inp:
             if not member.name:
                 continue
             if root and member.islnk():
-                target = member.linkname.lstrip("./")
+                target = clean(member.linkname)
                 if target.startswith(root + "/"):
                     member.linkname = target[len(root) + 1:]
             stream = inp.extractfile(member) if member.isfile() else None
