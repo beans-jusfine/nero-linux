@@ -1,8 +1,8 @@
 {
 	"id": "/",
-	"name": "NERO Linux",
-	"short_name": "NERO",
-	"description": "NERO Linux — Debian 13 running in your browser.",
+	"name": "unkernel",
+	"short_name": "unkernel",
+	"description": "A real Linux kernel, compiled to WebAssembly, running Alpine Linux in the browser.",
 	"start_url": "/",
 	"scope": "/",
 	"display": "standalone",
