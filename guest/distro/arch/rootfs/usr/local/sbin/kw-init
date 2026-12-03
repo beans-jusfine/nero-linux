@@ -14,6 +14,11 @@ export PATH=/usr/local/sbin:/usr/local/bin:/usr/bin
 setup_packages() {
 	/usr/lib/kw/net wait
 	if [ ! -x /usr/bin/sudo ] && command -v pacman >/dev/null 2>&1; then
+		mkdir -p /var/log
+		if [ ! -s /etc/pacman.d/gnupg/pubring.gpg ]; then
+			pacman-key --init >>/var/log/kw-arch-firstboot.log 2>&1 || return
+			pacman-key --populate >>/var/log/kw-arch-firstboot.log 2>&1 || return
+		fi
 		pacman -Syu --noconfirm sudo >>/var/log/kw-arch-firstboot.log 2>&1
 	fi
 }
