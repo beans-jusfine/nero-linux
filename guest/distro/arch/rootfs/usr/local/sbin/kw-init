@@ -1,0 +1,47 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
+# PID 1 for the Arch guest. The shared kw layer supplies mounts, networking,
+# terminal sessions, the welcome screen and shutdown handling.
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/bin
+[ "$$" = 1 ] || { echo "kw-init: not PID 1" >&2; exit 1; }
+/usr/lib/kw/rc
+/usr/lib/kw/welcome
+/usr/lib/kw/net background
+
+# Arch's minimal bootstrap does not necessarily include sudo. Install it
+# after networking is ready; pacman uses the ARMv8-A community repositories.
+setup_packages() {
+	/usr/lib/kw/net wait
+	if [ ! -x /usr/bin/sudo ] && command -v pacman >/dev/null 2>&1; then
+		pacman -Syu --noconfirm sudo >>/var/log/kw-arch-firstboot.log 2>&1
+	fi
+}
+setup_packages </dev/null >/dev/null 2>&1 &
+
+action=
+trap 'action=poweroff' USR1
+trap 'action=reboot' USR2
+: > /run/kw-init
+declare -A role started
+console() { setsid -c /usr/bin/kwbox tty login </dev/hvc0 >&0 2>&0 & role[$!]=console; started[$!]=$SECONDS; }
+kwtty() { { /usr/lib/kw/net wait 2>/dev/null; exec /usr/bin/kwbox tty serve; } </dev/null & role[$!]=kwtty; started[$!]=$SECONDS; }
+console
+kwtty
+while [ -z "$action" ]; do
+	pid=
+	wait -n -p pid || true
+	[ -n "$pid" ] && [ -n "${role[$pid]-}" ] || continue
+	r=${role[$pid]}
+	[ $((SECONDS - started[$pid])) -ge 1 ] || sleep 1
+	unset "role[$pid]" "started[$pid]"
+	[ -n "$action" ] || "$r"
+done
+trap '' USR1 USR2
+exec 3>&2 2>/dev/null
+kill -TERM -1
+sleep 0.2
+kill -KILL -1
+wait
+/usr/lib/kw/shutdown 2>&3
+exec /run/kw-lower/bin/busybox "$action" -f 2>&3
