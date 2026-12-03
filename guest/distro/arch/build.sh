@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
+# Arch Linux ARMv8-A community image. The pinned bootstrap is built from
+# arch.bens.haus packages (ARMv8-A compatible), not the ARMv8.2-only drzee
+# repositories. The kw layer and kernel remain shared with other distros.
+set -euo pipefail
+
+. "$(dirname "$0")/../../lib/env.sh"
+. "$guest/lib/stage.sh"
+. "$guest/lib/image.sh"
+. "$guest/distro/arch/pins.sh"
+umask 022
+here="$guest/distro/arch"
+
+if [ -z "${ARCH_TARBALL:-}" ]; then
+	ARCH_TARBALL="$dl/$ARCH_TARBALL_NAME"
+	fetch_verified "$ARCH_URL" "$ARCH_TARBALL" "$ARCH_SHA256"
+fi
+
+stage="$distro_out/arch-root"
+normalized="$dl/arch-bootstrap-normalized.tar"
+mkdir -p "$stage" "$dl"
+rm -rf "$stage"
+mkdir -p "$stage"
+
+# The upstream download is zstd-compressed. Normalize its single top-level
+# directory while retaining tar ownership, modes, mtimes and hard links for
+# mktree.py, which consumes an ordinary tar stream.
+raw="$dl/arch-bootstrap.tar"
+zstd -q -d -f "$ARCH_TARBALL" -o "$raw"
+python3 -I - "$raw" "$normalized" <<'PY'
+import sys, tarfile
+src, dst = sys.argv[1:]
+with tarfile.open(src, "r:") as inp:
+    members = inp.getmembers()
+    names = [m.name.lstrip("./") for m in members if m.name not in ("", ".", "./")]
+    first = next((n for n in names if n), "")
+    root = first.split("/", 1)[0] if "/" in first else ""
+    if root and not all(n == root or n.startswith(root + "/") for n in names):
+        root = ""
+    with tarfile.open(dst, "w", format=tarfile.GNU_FORMAT) as out:
+        for member in members:
+            name = member.name.lstrip("./")
+            if root:
+                if name == root:
+                    continue
+                if not name.startswith(root + "/"):
+                    raise SystemExit(f"unexpected path in bootstrap: {member.name}")
+                member.name = name[len(root) + 1:]
+            else:
+                member.name = name
+            if not member.name:
+                continue
+            stream = inp.extractfile(member) if member.isfile() else None
+            out.addfile(member, stream)
+PY
+
+tar -xf "$normalized" -C "$stage" --no-same-owner
+chmod -R u+rwX "$stage"
+echo arch > "$stage/usr/lib/kw-distro"
+
+install_tree "$here/rootfs" "$stage"
+chmod 440 "$stage/etc/sudoers.d/kw-user"
+chmod 755 "$stage/usr/local/sbin/kw-init"
+
+# The bootstrap may contain the standard alarm account. Replace any uid/gid
+# 1000 account so the guest's stable default login remains "user".
+for f in passwd shadow gshadow; do
+	[ ! -f "$stage/etc/$f" ] || sed -i '/^alarm:/d' "$stage/etc/$f"
+done
+for f in passwd group gshadow; do
+	[ ! -f "$stage/etc/$f" ] || awk -F: 'BEGIN{OFS=":"} $1 != "alarm" && $3 != 1000 {print}' "$stage/etc/$f" > "$stage/etc/$f.kw" && mv "$stage/etc/$f.kw" "$stage/etc/$f"
+done
+rm -rf "$stage/home/alarm"
+
+# Ensure the groups used by the shared desktop/terminal runtime exist.
+next_gid=$(awk -F: 'BEGIN{m=999} $3>m{m=$3} END{print m+1}' "$stage/etc/group")
+for g in wheel audio video input users; do
+	if ! grep -q "^$g:" "$stage/etc/group"; then
+		echo "$g:x:$next_gid:" >> "$stage/etc/group"
+		next_gid=$((next_gid + 1))
+	fi
+done
+
+install_user "$stage" /bin/bash wheel audio video input users
+install_readme "$stage" arch NAME="Arch Linux (ARMv8-A)" USERLAND="glibc, pacman" PKG="sudo pacman -S" 	MIRROR="the arch.bens.haus ARMv8-A community" AUTO=0 DISTRO=arch REPO=https://github.com/pithings/unkernel
+
+echo arch > "$stage/etc/hostname"
+printf '127.0.0.1\tlocalhost\n127.0.1.1\tarch\n::1\tlocalhost ip6-localhost ip6-loopback\n' > "$stage/etc/hosts"
+install_common "$stage"
+echo 'hvc0' >> "$stage/etc/securetty"
+
+distro_images arch "$stage" "$normalized" "arch-$ARCH_VERSION" "${user_owner[@]}"
