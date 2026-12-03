@@ -32,7 +32,7 @@ trap 'action=poweroff' USR1
 trap 'action=reboot' USR2
 : > /run/kw-init
 declare -A role started
-console() { /run/kw-lower/bin/busybox setsid -c /usr/bin/kwbox tty login </dev/hvc0 >&0 2>&0 & role[$!]=console; started[$!]=$SECONDS; }
+console() { /run/kw-lower/bin/busybox setsid -c /usr/bin/kwbox tty login <>/dev/hvc0 >&0 2>&0 & role[$!]=console; started[$!]=$SECONDS; }
 kwtty() { { /usr/lib/kw/net wait 2>/dev/null; exec /usr/bin/kwbox tty serve; } </dev/null & role[$!]=kwtty; started[$!]=$SECONDS; }
 console
 kwtty
