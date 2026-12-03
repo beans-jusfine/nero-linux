@@ -63,7 +63,20 @@ with tarfile.open(src, "r:") as inp:
             out.addfile(member, stream)
 PY
 
-tar -xf "$normalized" -C "$stage" --no-same-owner --no-same-permissions --mode='u+rwX'
+# Extract from a separate tar whose directories are temporarily owner-writable.
+# Keep $normalized untouched: distro_images/mktree.py needs the upstream modes.
+extract_tar="$dl/arch-bootstrap-extract.tar"
+python3 -I - "$normalized" "$extract_tar" <<'PY'
+import sys, tarfile
+src, dst = sys.argv[1:]
+with tarfile.open(src, "r:") as inp, tarfile.open(dst, "w", format=tarfile.GNU_FORMAT) as out:
+    for member in inp:
+        if member.isdir():
+            member.mode |= 0o700
+        stream = inp.extractfile(member) if member.isfile() else None
+        out.addfile(member, stream)
+PY
+tar -xf "$extract_tar" -C "$stage" --no-same-owner --no-same-permissions
 chmod -R u+rwX "$stage"
 mkdir -p "$stage/usr/lib"
 echo arch > "$stage/usr/lib/kw-distro"
