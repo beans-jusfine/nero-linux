@@ -109,7 +109,7 @@ done
 rm -rf "$stage/home/alarm"
 
 # Ensure the groups used by the shared desktop/terminal runtime exist.
-next_gid=$(awk -F: 'BEGIN{m=999} $3>m{m=$3} END{print m+1}' "$stage/etc/group")
+next_gid=$(awk -F: 'BEGIN{m=1000} $3>m{m=$3} END{print m+1}' "$stage/etc/group")
 for g in wheel audio video input users; do
 	if ! grep -q "^$g:" "$stage/etc/group"; then
 		echo "$g:x:$next_gid:" >> "$stage/etc/group"
