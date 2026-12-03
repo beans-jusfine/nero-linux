@@ -92,10 +92,10 @@ chmod 755 "$stage/usr/local/sbin/kw-init"
 # omit the account databases entirely. Seed the standard root records before
 # editing accounts, so the rest of the distro setup has predictable inputs.
 mkdir -p "$stage/etc" "$stage/root" "$stage/home"
-[ -f "$stage/etc/passwd" ] || printf 'root:x:0:0:root:/root:/bin/bash\\n' > "$stage/etc/passwd"
-[ -f "$stage/etc/group" ] || printf 'root:x:0:\\n' > "$stage/etc/group"
-[ -f "$stage/etc/shadow" ] || printf 'root:*:19000:0:99999:7:::\\n' > "$stage/etc/shadow"
-[ -f "$stage/etc/gshadow" ] || printf 'root:!::\\n' > "$stage/etc/gshadow"
+[ -f "$stage/etc/passwd" ] || printf 'root:x:0:0:root:/root:/bin/bash\n' > "$stage/etc/passwd"
+[ -f "$stage/etc/group" ] || printf 'root:x:0:\n' > "$stage/etc/group"
+[ -f "$stage/etc/shadow" ] || printf 'root:*:19000:0:99999:7:::\n' > "$stage/etc/shadow"
+[ -f "$stage/etc/gshadow" ] || printf 'root:!::\n' > "$stage/etc/gshadow"
 
 # The bootstrap may contain the standard alarm account. Replace any uid/gid
 # 1000 account so the guest's stable default login remains "user".
