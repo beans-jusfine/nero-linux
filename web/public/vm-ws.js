@@ -55,7 +55,7 @@
 		watchingPage = true;
 		locks.request(`kw-vm-${vmId}`, () => {
 			watchingPage = false;
-			for (const s of [...sockets.values()]) s._end(1006, "", false, "the unkernel page that runs this kernel is gone");
+			for (const s of [...sockets.values()]) s._end(1006, "", false, "the NERO Linux page running this kernel is gone");
 		}).catch(() => { watchingPage = false; });
 	}
 	// The document goes away (navigation, closed tab, the back-forward cache): its sockets end.
@@ -113,7 +113,7 @@
 			const open = () => {
 				if (this.#state !== 0) return;
 				post({ t: "ws-open", id: this._id, port: t.port, path: t.path, protocols: list });
-				this.#timer = setTimeout(() => this._end(1006, "", false, "no unkernel page took the connection (reload the page that runs this kernel)"), ACCEPT_MS);
+				this.#timer = setTimeout(() => this._end(1006, "", false, "no NERO Linux page took the connection (reload the page running NERO Linux)"), ACCEPT_MS);
 			};
 			// Held while the socket lives, so the page learns when this document is gone.
 			if (locks) {
