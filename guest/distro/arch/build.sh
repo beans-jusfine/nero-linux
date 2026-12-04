@@ -141,11 +141,14 @@ LocalFileSigLevel = Never
 Server = http://fl.us.mirror.archlinuxarm.org/\$arch/\$repo
 EOF
 
-# Download sudo, its required dependencies, and the signing-keyring package.
+# Download sudo and the keyring, plus only the installed packages that still
+# depend on OpenSSL 3. The current repository's OpenSSL 4 transition requires
+# rebuilding these direct consumers; avoid a blanket -Syu of the whole rootfs.
 # This is download-only; packages are verified before the install step.
 unshare --user --map-root-user -- "$qemu" -L "$stage" "$stage/usr/bin/pacman" \
 	--root "$stage" --dbpath "$stage/var/lib/pacman" --cachedir "$pkg_cache" \
-	--config "$pacman_conf" --hookdir "$empty_hooks" --noconfirm -Syw sudo archlinuxarm-keyring
+	--config "$pacman_conf" --hookdir "$empty_hooks" --noconfirm -Syw \
+	sudo archlinuxarm-keyring cryptsetup curl libarchive libngtcp2 libsasl openssh pacman
 
 packages=("$pkg_cache"/*.pkg.tar.*)
 [ -e "${packages[0]}" ] || { echo "arch: pacman downloaded no packages" >&2; exit 1; }
