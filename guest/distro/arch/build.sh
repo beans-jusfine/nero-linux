@@ -121,9 +121,9 @@ chmod 755 "$stage/usr/local/sbin/kw-init"
 # Install sudo into the image using the target's own pacman under QEMU
 # user-mode emulation. Package signatures are verified on the host against
 # the Arch Linux ARM build-system key before pacman is allowed to install them.
-qemu="${QEMU_AARCH64:-$(command -v qemu-aarch64 || true)}"
-[ -n "$qemu" ] && [ -x "$qemu" ] || {
-	echo "arch: qemu-aarch64 is required to install signed packages into the AArch64 rootfs (install qemu-user or set QEMU_AARCH64)" >&2
+qemu="${QEMU_AARCH64:-$(command -v qemu-aarch64 || command -v qemu-aarch64-static || true)}"
+[ -n "$qemu" ] && [ -x "$qemu" ] && command -v unshare >/dev/null 2>&1 || {
+	echo "arch: qemu-aarch64 and unshare (util-linux user namespaces) are required to install signed packages into the AArch64 rootfs" >&2
 	exit 1
 }
 pkg_cache="$dl/arch-sudo-packages"
@@ -143,7 +143,7 @@ EOF
 
 # Download sudo, its required dependencies, and the signing-keyring package.
 # This is download-only; packages are verified before the install step.
-"$qemu" -L "$stage" "$stage/usr/bin/pacman" \
+unshare --user --map-root-user -- "$qemu" -L "$stage" "$stage/usr/bin/pacman" \
 	--root "$stage" --dbpath "$stage/var/lib/pacman" --cachedir "$pkg_cache" \
 	--config "$pacman_conf" --hookdir "$empty_hooks" --noconfirm -Syw sudo archlinuxarm-keyring
 
