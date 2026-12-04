@@ -147,11 +147,13 @@ chmod 440 "$stage/etc/sudoers.d/kw-user"
 chmod 755 "$stage/usr/local/sbin/kw-init"
 
 # Install sudo into the image using the target's own pacman under QEMU
-# user-mode emulation. Package signatures are verified on the host against
-# the Arch Linux ARM build-system key before pacman is allowed to install them.
+# user-mode emulation. Run QEMU as host root so pacman can write root-owned
+# files into the image; GitHub-hosted runners may prohibit user namespaces.
+# Package signatures are verified on the host against the Arch Linux ARM
+# build-system key before pacman is allowed to install them.
 qemu="${QEMU_AARCH64:-$(command -v qemu-aarch64 || command -v qemu-aarch64-static || true)}"
-[ -n "$qemu" ] && [ -x "$qemu" ] && command -v unshare >/dev/null 2>&1 || {
-	echo "arch: qemu-aarch64 and unshare (util-linux user namespaces) are required to install signed packages into the AArch64 rootfs" >&2
+[ -n "$qemu" ] && [ -x "$qemu" ] && command -v sudo >/dev/null 2>&1 || {
+	echo "arch: qemu-aarch64 and sudo are required to install signed packages into the AArch64 rootfs" >&2
 	exit 1
 }
 pkg_cache="$dl/arch-sudo-packages"
@@ -173,7 +175,7 @@ EOF
 # depend on OpenSSL 3. The current repository's OpenSSL 4 transition requires
 # rebuilding these direct consumers; avoid a blanket -Syu of the whole rootfs.
 # This is download-only; packages are verified before the install step.
-unshare --user --map-root-user -- "$qemu" -L "$stage" "$stage/usr/bin/pacman" \
+sudo "$qemu" -L "$stage" "$stage/usr/bin/pacman" \
 	--root "$stage" --dbpath "$stage/var/lib/pacman" --cachedir "$pkg_cache" \
 	--config "$pacman_conf" --hookdir "$empty_hooks" --noconfirm -Syw \
 	sudo archlinuxarm-keyring cryptsetup curl libarchive libngtcp2 libsasl openssh pacman
@@ -198,7 +200,7 @@ done
 # explicitly after installing the verified packages.
 disable_hook_dir "$stage/usr/share/libalpm/hooks"
 disable_hook_dir "$stage/etc/pacman.d/hooks"
-unshare --user --map-root-user -- "$qemu" -L "$stage" "$stage/usr/bin/pacman" \
+sudo "$qemu" -L "$stage" "$stage/usr/bin/pacman" \
 	--root "$stage" --dbpath "$stage/var/lib/pacman" --cachedir "$pkg_cache" \
 	--config "$pacman_conf" --hookdir "$empty_hooks" --noconfirm --noscriptlet \
 	-U "${packages[@]}"
