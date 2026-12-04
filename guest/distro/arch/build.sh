@@ -138,7 +138,7 @@ SigLevel = Never
 LocalFileSigLevel = Never
 
 [core]
-Server = https://va.us.mirror.archlinuxarm.org/\$arch/\$repo
+Server = http://fl.us.mirror.archlinuxarm.org/\$arch/\$repo
 EOF
 
 # Download sudo, its required dependencies, and the signing-keyring package.
