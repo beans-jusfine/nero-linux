@@ -143,7 +143,7 @@ EOF
 
 # Download sudo, its required dependencies, and the signing-keyring package.
 # This is download-only; packages are verified before the install step.
-unshare --user --map-root-user -- unshare --user --map-root-user -- "$qemu" -L "$stage" "$stage/usr/bin/pacman" \
+unshare --user --map-root-user -- "$qemu" -L "$stage" "$stage/usr/bin/pacman" \
 	--root "$stage" --dbpath "$stage/var/lib/pacman" --cachedir "$pkg_cache" \
 	--config "$pacman_conf" --hookdir "$empty_hooks" --noconfirm -Syw sudo archlinuxarm-keyring
 
