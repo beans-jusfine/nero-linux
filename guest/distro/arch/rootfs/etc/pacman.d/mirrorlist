@@ -2,4 +2,4 @@
 # Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
 # Official Arch Linux ARM Geo-IP mirror redirector.
 
-Server = https://va.us.mirror.archlinuxarm.org/$arch/$repo
+Server = http://fl.us.mirror.archlinuxarm.org/$arch/$repo
