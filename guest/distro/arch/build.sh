@@ -166,6 +166,10 @@ cat > "$pacman_conf" <<EOF
 Architecture = aarch64
 SigLevel = Never
 LocalFileSigLevel = Never
+# Do not extract package-provided hooks: they would execute ARM binaries
+# on the x86_64 build host after the package transaction.
+NoExtract = usr/share/libalpm/hooks/*
+NoExtract = etc/pacman.d/hooks/*
 
 [core]
 Server = http://fl.us.mirror.archlinuxarm.org/\$arch/\$repo
@@ -206,10 +210,14 @@ sudo "$qemu" -L "$stage" "$stage/usr/bin/pacman" \
 	-U "${packages[@]}"
 restore_hook_dirs
 [ -x "$stage/usr/bin/sudo" ] || { echo "arch: sudo package did not install /usr/bin/sudo" >&2; exit 1; }
-chmod 4755 "$stage/usr/bin/sudo"
+sudo chmod 4755 "$stage/usr/bin/sudo"
 if [ -x "$stage/usr/bin/ldconfig" ]; then
-	"$qemu" -L "$stage" "$stage/usr/bin/ldconfig" -r "$stage"
+	sudo "$qemu" -L "$stage" "$stage/usr/bin/ldconfig" -r "$stage"
 fi
+# QEMU ran as host root and pacman created root-owned files. Return the
+# staging tree to the runner so the remaining image assembly can edit it;
+# mktree.py assigns root:root by default and applies explicit --owner rules.
+sudo chown -R "$(id -u):$(id -g)" "$stage"
 cleanup_gpg
 trap - EXIT
 
