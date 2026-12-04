@@ -538,7 +538,7 @@ let once: Promise<PageSource> | undefined;
  */
 export function pageSource(dev: boolean): Promise<PageSource> {
 	return (once ??= choose().then(withGl).then(withVk).then((s) => {
-		if (!s.remote) for (const d of s.distros) d.url = `/distros/${dev ? path.basename(d.file) : servedName(d)}`;
+		if (!s.remote) for (const d of s.distros) d.url = d.name === "arch" ? "https://nero-image-proxy.jason294022.workers.dev/arch.erofs" : `/distros/${dev ? path.basename(d.file) : servedName(d)}`;
 		if (dev) log(`${describe(s)} (${s.why})`);
 		else {
 			const line = "=".repeat(72);

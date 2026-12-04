@@ -255,6 +255,7 @@ export default defineConfig({
 		react(),
 		tailwindcss(),
 		nitro({
+                    preset: "cloudflare_pages",
 			...(wlandPkg ? { buildDir: path.join(wlandLocal, "build"), output: { dir: path.join(wlandLocal, "output") } } : {}),
 			// The kernel (9 MiB) is sent br/zstd/gzip-encoded by the Node server.
 			// Every file in the output's public directory is compressed (types

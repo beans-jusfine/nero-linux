@@ -249,4 +249,10 @@ install_common "$stage"
 touch "$stage/etc/securetty"
 echo 'hvc0' >> "$stage/etc/securetty"
 
-distro_images arch "$stage" "$normalized" "arch-$ARCH_VERSION" "${user_owner[@]}"
+# Trim files not needed by this kernel-independent guest.
+rm -rf "$stage/boot" "$stage/usr/share/man" "$stage/usr/share/doc" \
+       "$stage/usr/share/info" "$stage/usr/lib/firmware/nvidia"
+find "$stage/usr/share/locale" -mindepth 1 -maxdepth 1 \
+        ! -name en_US ! -name C -exec rm -rf {} +
+
+distro_images arch "$stage" "$normalized" "arch-$ARCH_VERSION" "${user_owner[@]}" --owner usr/bin/sudo=0:0 --mode usr/bin/sudo=4755

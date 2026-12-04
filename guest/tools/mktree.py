@@ -103,6 +103,7 @@ def main():
     prefix = None
     keep = []
     owners = {}
+    modes = {}
     pos = []
     while args:
         a = args.pop(0)
@@ -116,6 +117,9 @@ def main():
             path, _, ids = args.pop(0).rpartition("=")
             uid, _, gid = ids.partition(":")
             owners[norm(path)] = (int(uid), int(gid))
+        elif a == "--mode":
+            path, _, mode = args.pop(0).rpartition("=")
+            modes[norm(path)] = int(mode, 8)
         else:
             pos.append(a)
     if len(pos) != 3 or not prefix:
@@ -145,6 +149,11 @@ def main():
                 i.uid, i.gid = owners[o]
             kept = any(p.startswith(k + "/") for k in keep) and not stat.S_ISDIR(st.st_mode)
             i.mtime = int(st.st_mtime) if kept else epoch
+        o = max((k for k in owners if p == k or p.startswith(k + "/")), key=len, default=None)
+        if o is not None:
+            i.uid, i.gid = owners[o]
+        if p in modes:
+            i.mode = modes[p]
         i.uname = i.gname = ""
         src = None
         if stat.S_ISDIR(st.st_mode):
