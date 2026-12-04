@@ -52,6 +52,7 @@ name: Release
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
@@ -94,7 +95,11 @@ jobs:
             # One prerelease identifier (hyphens do not split it), so a commit
             # like 0123456 is fine, and same-base versions sort by date.
             version="$base-$date-${GITHUB_SHA::7}"
-            release="${RELEASE_INPUT:-true}"
+            if [ "$GITHUB_EVENT_NAME" = push ]; then
+              release=false
+            else
+              release="${RELEASE_INPUT:-true}"
+            fi
             if [ "$release" = true ] && gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$version" --silent 2>/dev/null; then
               echo "::error::tag v$version exists already: this commit has been released"
               exit 1
