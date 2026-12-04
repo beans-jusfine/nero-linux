@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
-# Arch Linux ARMv8-A community image. The pinned bootstrap is built from
-# arch.bens.haus packages (ARMv8-A compatible), not the ARMv8.2-only drzee
-# repositories. The kw layer and kernel remain shared with other distros.
+# Official Arch Linux ARM Generic AArch64 userspace. Unkernel supplies its
+# own kernel and PID 1; the upstream image is only the root filesystem.
 set -euo pipefail
 
 . "$(dirname "$0")/../../lib/env.sh"
@@ -15,8 +14,36 @@ here="$guest/distro/arch"
 
 if [ -z "${ARCH_TARBALL:-}" ]; then
 	ARCH_TARBALL="$dl/$ARCH_TARBALL_NAME"
-	fetch_verified "$ARCH_URL" "$ARCH_TARBALL" "$ARCH_SHA256"
 fi
+ARCH_SIGNATURE="${ARCH_TARBALL}.sig"
+if [ ! -s "$ARCH_TARBALL" ] || [ "${ARCH_REFRESH:-0}" = 1 ]; then
+	mkdir -p "$dl"
+	curl -fL --retry 3 -o "$ARCH_TARBALL.part" "$ARCH_URL"
+	mv "$ARCH_TARBALL.part" "$ARCH_TARBALL"
+fi
+if [ ! -s "$ARCH_SIGNATURE" ] || [ "${ARCH_REFRESH:-0}" = 1 ]; then
+	curl -fL --retry 3 -o "$ARCH_SIGNATURE.part" "$ARCH_SIG_URL"
+	mv "$ARCH_SIGNATURE.part" "$ARCH_SIGNATURE"
+fi
+
+# Verify the official detached signature against the signing-key fingerprint
+# published by Arch Linux ARM. A checksum alone is not an authenticity check.
+mkdir -p "$dl"
+gpg_home="$(mktemp -d "$dl/archlinuxarm-gpg.XXXXXX")"
+chmod 700 "$gpg_home"
+cleanup_gpg() { rm -rf "$gpg_home"; }
+trap cleanup_gpg EXIT
+gpg --homedir "$gpg_home" --batch --keyserver hkps://keyserver.ubuntu.com \
+	--recv-keys "$ARCH_SIGNING_KEY"
+fingerprint="$(gpg --homedir "$gpg_home" --batch --with-colons --fingerprint \
+	"$ARCH_SIGNING_KEY" | awk -F: '$1 == "fpr" { print $10; exit }')"
+[ "$fingerprint" = "$ARCH_SIGNING_KEY" ] || {
+	echo "Arch Linux ARM signing-key fingerprint mismatch: $fingerprint" >&2
+	exit 1
+}
+gpg --homedir "$gpg_home" --batch --verify "$ARCH_SIGNATURE" "$ARCH_TARBALL"
+cleanup_gpg
+trap - EXIT
 
 stage="$distro_out/arch-root"
 normalized="$dl/arch-bootstrap-normalized.tar"
@@ -24,19 +51,16 @@ mkdir -p "$stage" "$dl"
 rm -rf "$stage"
 mkdir -p "$stage"
 
-# The upstream download is zstd-compressed. Normalize its single top-level
-# directory while retaining tar ownership, modes, mtimes and hard links for
-# mktree.py, which consumes an ordinary tar stream.
-raw="$dl/arch-bootstrap.tar"
-zstd -q -d -f "$ARCH_TARBALL" -o "$raw"
-python3 -I - "$raw" "$normalized" <<'PY'
+# Normalize the official gzip tarball's leading ./ paths for mktree.py,
+# retaining ownership, modes, mtimes and hard links in the tar stream.
+python3 -I - "$ARCH_TARBALL" "$normalized" <<'PY'
 import sys, tarfile
 src, dst = sys.argv[1:]
 def clean(name):
     while name.startswith("./"):
         name = name[2:]
     return name.rstrip("/")
-with tarfile.open(src, "r:") as inp:
+with tarfile.open(src, "r:gz") as inp:
     members = inp.getmembers()
     names = [clean(m.name) for m in members if clean(m.name)]
     first = next((n for n in names if n), "")

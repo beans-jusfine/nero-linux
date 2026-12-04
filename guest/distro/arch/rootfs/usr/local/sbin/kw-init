@@ -10,18 +10,18 @@ export PATH=/usr/local/sbin:/usr/local/bin:/usr/bin
 /usr/lib/kw/welcome
 /usr/lib/kw/net background
 
-# Arch's minimal bootstrap does not necessarily include sudo. Install it
-# after networking is ready; pacman uses the ARMv8-A community repositories.
+# Initialize the official Arch Linux ARM keyring, then install sudo once
+# networking is available. The generic image includes the archlinuxarm
+# keyring files but leaves first-boot key initialization to the installer.
 setup_packages() {
 	/usr/lib/kw/net wait
+	mkdir -p /var/log /var/lib
+	if [ ! -e /var/lib/kw-archlinuxarm-keyring-ready ]; then
+		pacman-key --init >>/var/log/kw-arch-firstboot.log 2>&1 || return
+		pacman-key --populate archlinuxarm >>/var/log/kw-arch-firstboot.log 2>&1 || return
+		touch /var/lib/kw-archlinuxarm-keyring-ready
+	fi
 	if [ ! -x /usr/bin/sudo ] && command -v pacman >/dev/null 2>&1; then
-		mkdir -p /var/log
-		if [ ! -s /etc/pacman.d/gnupg/pubring.gpg ]; then
-			pacman-key --init >>/var/log/kw-arch-firstboot.log 2>&1 || return
-			pacman-key --populate >>/var/log/kw-arch-firstboot.log 2>&1 || return
-		fi
-		pacman-key --keyserver hkps://keyserver.ubuntu.com --recv-keys C43E3B9B9CE3F35E97AEF93873556FFF735F691D >>/var/log/kw-arch-firstboot.log 2>&1 || return
-		pacman-key --lsign-key C43E3B9B9CE3F35E97AEF93873556FFF735F691D >>/var/log/kw-arch-firstboot.log 2>&1 || return
 		pacman -Syu --noconfirm sudo >>/var/log/kw-arch-firstboot.log 2>&1
 	fi
 }
