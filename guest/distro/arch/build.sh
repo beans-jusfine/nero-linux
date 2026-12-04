@@ -32,7 +32,35 @@ mkdir -p "$dl"
 gpg_home="$(mktemp -d "$dl/archlinuxarm-gpg.XXXXXX")"
 chmod 700 "$gpg_home"
 cleanup_gpg() { rm -rf "$gpg_home"; }
-trap cleanup_gpg EXIT
+
+# Pacman hook directories are additive: --hookdir alone does not suppress
+# the target's built-in /usr/share/libalpm/hooks. Temporarily empty both
+# target hook locations while installing packages under QEMU, so ARM hook
+# executables are not launched directly by the x86_64 host.
+hook_dirs=()
+disable_hook_dir() {
+	local dir=$1
+	local backup="${dir}.kw-build-disabled"
+	if [ -d "$dir" ]; then
+		rm -rf "$backup"
+		mv "$dir" "$backup"
+		mkdir -p "$dir"
+		hook_dirs+=("$dir")
+	fi
+}
+restore_hook_dirs() {
+	local dir backup
+	for dir in "${hook_dirs[@]}"; do
+		backup="${dir}.kw-build-disabled"
+		if [ -d "$backup" ]; then
+			# Keep any updated hooks installed by pacman; restore only
+			# the original hooks that were not replaced.
+			cp -an "$backup/." "$dir/" 2>/dev/null || true
+			rm -rf "$backup"
+		fi
+	done
+}
+trap 'restore_hook_dirs; cleanup_gpg' EXIT
 gpg --homedir "$gpg_home" --batch --keyserver hkps://keyserver.ubuntu.com \
 	--recv-keys "$ARCH_SIGNING_KEY"
 fingerprint="$(gpg --homedir "$gpg_home" --batch --with-colons --fingerprint \
@@ -168,10 +196,13 @@ done
 # Keep pacman's local package database accurate. Hooks and scriptlets are
 # disabled because this is an offline image assembly; refresh the linker cache
 # explicitly after installing the verified packages.
+disable_hook_dir "$stage/usr/share/libalpm/hooks"
+disable_hook_dir "$stage/etc/pacman.d/hooks"
 unshare --user --map-root-user -- "$qemu" -L "$stage" "$stage/usr/bin/pacman" \
 	--root "$stage" --dbpath "$stage/var/lib/pacman" --cachedir "$pkg_cache" \
 	--config "$pacman_conf" --hookdir "$empty_hooks" --noconfirm --noscriptlet \
 	-U "${packages[@]}"
+restore_hook_dirs
 [ -x "$stage/usr/bin/sudo" ] || { echo "arch: sudo package did not install /usr/bin/sudo" >&2; exit 1; }
 chmod 4755 "$stage/usr/bin/sudo"
 if [ -x "$stage/usr/bin/ldconfig" ]; then
