@@ -42,8 +42,6 @@ fingerprint="$(gpg --homedir "$gpg_home" --batch --with-colons --fingerprint \
 	exit 1
 }
 gpg --homedir "$gpg_home" --batch --verify "$ARCH_SIGNATURE" "$ARCH_TARBALL"
-cleanup_gpg
-trap - EXIT
 
 stage="$distro_out/arch-root"
 normalized="$dl/arch-bootstrap-normalized.tar"
@@ -120,6 +118,65 @@ ln -sfn /usr/local/sbin/kw-init "$stage/usr/bin/init"
 chmod 440 "$stage/etc/sudoers.d/kw-user"
 chmod 755 "$stage/usr/local/sbin/kw-init"
 
+# Install sudo into the image using the target's own pacman under QEMU
+# user-mode emulation. Package signatures are verified on the host against
+# the Arch Linux ARM build-system key before pacman is allowed to install them.
+qemu="${QEMU_AARCH64:-$(command -v qemu-aarch64 || true)}"
+[ -n "$qemu" ] && [ -x "$qemu" ] || {
+	echo "arch: qemu-aarch64 is required to install signed packages into the AArch64 rootfs (install qemu-user or set QEMU_AARCH64)" >&2
+	exit 1
+}
+pkg_cache="$dl/arch-sudo-packages"
+empty_hooks="$dl/arch-empty-hooks"
+pacman_conf="$dl/arch-pacman-build.conf"
+rm -rf "$pkg_cache"
+mkdir -p "$pkg_cache" "$empty_hooks"
+cat > "$pacman_conf" <<EOF
+[options]
+Architecture = aarch64
+SigLevel = Never
+LocalFileSigLevel = Never
+
+[core]
+Server = https://va.us.mirror.archlinuxarm.org/\$arch/\$repo
+EOF
+
+# Download sudo, its required dependencies, and the signing-keyring package.
+# This is download-only; packages are verified before the install step.
+"$qemu" -L "$stage" "$stage/usr/bin/pacman" \
+	--root "$stage" --dbpath "$stage/var/lib/pacman" --cachedir "$pkg_cache" \
+	--config "$pacman_conf" --hookdir "$empty_hooks" --noconfirm -Syw sudo archlinuxarm-keyring
+
+packages=("$pkg_cache"/*.pkg.tar.*)
+[ -e "${packages[0]}" ] || { echo "arch: pacman downloaded no packages" >&2; exit 1; }
+for pkg in "${packages[@]}"; do
+	sig="$pkg.sig"
+	curl -fL --retry 3 -o "$sig" "$ARCH_CORE_URL/${pkg##*/}.sig"
+	status="$(gpg --homedir "$gpg_home" --batch --status-fd 1 --verify "$sig" "$pkg" 2>/dev/null)" || {
+		echo "arch: invalid package signature: ${pkg##*/}" >&2
+		exit 1
+	}
+	printf '%s\n' "$status" | awk -v f="$ARCH_SIGNING_KEY" '$1 == "[GNUPG:]" && $2 == "VALIDSIG" && ($3 == f || $NF == f) { ok=1 } END { exit !ok }' || {
+		echo "arch: package was not signed by the Arch Linux ARM build key: ${pkg##*/}" >&2
+		exit 1
+	}
+done
+
+# Keep pacman's local package database accurate. Hooks and scriptlets are
+# disabled because this is an offline image assembly; refresh the linker cache
+# explicitly after installing the verified packages.
+"$qemu" -L "$stage" "$stage/usr/bin/pacman" \
+	--root "$stage" --dbpath "$stage/var/lib/pacman" --cachedir "$pkg_cache" \
+	--config "$pacman_conf" --hookdir "$empty_hooks" --noconfirm --noscriptlet \
+	-U "${packages[@]}"
+[ -x "$stage/usr/bin/sudo" ] || { echo "arch: sudo package did not install /usr/bin/sudo" >&2; exit 1; }
+chmod 4755 "$stage/usr/bin/sudo"
+if [ -x "$stage/usr/bin/ldconfig" ]; then
+	"$qemu" -L "$stage" "$stage/usr/bin/ldconfig" -r "$stage"
+fi
+cleanup_gpg
+trap - EXIT
+
 # The bootstrap is intentionally minimal: some ARM64 bootstrap builds
 # omit the account databases entirely. Seed the standard root records before
 # editing accounts, so the rest of the distro setup has predictable inputs.
@@ -150,7 +207,7 @@ for g in wheel audio video input users; do
 done
 
 install_user "$stage" /bin/bash wheel audio video input users
-install_readme "$stage" arch NAME="Arch Linux (ARMv8-A)" USERLAND="glibc, pacman" PKG="sudo pacman -S" 	MIRROR="the arch.bens.haus ARMv8-A community" AUTO=0 DISTRO=arch REPO=https://github.com/pithings/unkernel
+install_readme "$stage" arch NAME="Arch Linux ARM (AArch64)" USERLAND="glibc, pacman" PKG="sudo pacman -S" MIRROR="the official Arch Linux ARM repositories" AUTO=0 DISTRO=arch REPO=https://github.com/pithings/unkernel
 
 echo arch > "$stage/etc/hostname"
 printf '127.0.0.1\tlocalhost\n127.0.1.1\tarch\n::1\tlocalhost ip6-localhost ip6-loopback\n' > "$stage/etc/hosts"

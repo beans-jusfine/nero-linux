@@ -113,9 +113,9 @@ check() {
 	# Optional: zig build test also runs the A64 test guests under
 	# qemu-aarch64 (QEMU_AARCH64=) and compares; without it, kwemu only.
 	if [ -n "${QEMU_AARCH64:-}" ] || [ -n "$(real_bin qemu-aarch64)" ]; then
-		note qemu-aarch64 "found (zig build test compares the A64 guests with it)"
+		note qemu-aarch64 "found (A64 tests and Arch ARM package installation)"
 	else
-		note qemu-aarch64 "not found (optional, for zig build test's comparison: qemu-user)"
+		note qemu-aarch64 "not found (optional for tests; required to build the Arch ARM image: install qemu-user)"
 	fi
 	# Optional: the browser tests (web/test/*.mjs) need Chromium.
 	if [ -n "${CHROME:-}" ] || [ -n "$(real_bin chromium)" ] ||

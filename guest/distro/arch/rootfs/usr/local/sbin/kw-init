@@ -10,22 +10,17 @@ export PATH=/usr/local/sbin:/usr/local/bin:/usr/bin
 /usr/lib/kw/welcome
 /usr/lib/kw/net background
 
-# Initialize the official Arch Linux ARM keyring, then install sudo once
-# networking is available. The generic image includes the archlinuxarm
-# keyring files but leaves first-boot key initialization to the installer.
-setup_packages() {
-	/usr/lib/kw/net wait
+# Initialize the package keyring once. sudo and archlinuxarm-keyring
+# are already installed and signature-verified during the image build.
+setup_keyring() {
 	mkdir -p /var/log /var/lib
 	if [ ! -e /var/lib/kw-archlinuxarm-keyring-ready ]; then
 		pacman-key --init >>/var/log/kw-arch-firstboot.log 2>&1 || return
 		pacman-key --populate archlinuxarm >>/var/log/kw-arch-firstboot.log 2>&1 || return
 		touch /var/lib/kw-archlinuxarm-keyring-ready
 	fi
-	if [ ! -x /usr/bin/sudo ] && command -v pacman >/dev/null 2>&1; then
-		pacman -Syu --noconfirm sudo >>/var/log/kw-arch-firstboot.log 2>&1
-	fi
 }
-setup_packages </dev/null >/dev/null 2>&1 &
+setup_keyring </dev/null >/dev/null 2>&1 &
 
 action=
 trap 'action=poweroff' USR1

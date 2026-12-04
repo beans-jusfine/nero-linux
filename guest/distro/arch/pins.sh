@@ -8,3 +8,4 @@ ARCH_TARBALL_NAME="ArchLinuxARM-aarch64-latest.tar.gz"
 ARCH_URL="https://os.archlinuxarm.org/os/$ARCH_TARBALL_NAME"
 ARCH_SIG_URL="$ARCH_URL.sig"
 ARCH_SIGNING_KEY=68B3537F39A313B3E574D06777193F152BDBE6A6
+ARCH_CORE_URL="https://va.us.mirror.archlinuxarm.org/aarch64/core"
