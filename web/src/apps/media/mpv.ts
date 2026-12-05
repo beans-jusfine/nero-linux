@@ -65,7 +65,7 @@ export default {
 	icon: { svg: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm0 2.2a7.8 7.8 0 1 0 0 15.6 7.8 7.8 0 0 0 0-15.6ZM10 8l6.5 4-6.5 4Z"/>' },
 	colors: ["#8b5cf6", "#2e1065"],
 	needs: { net: true, sound: true, wayland: true },
-packages: { arch: ["mpv", "curl"], debian: ["mpv", "curl"] }
+packages: { arch: ["mpv", "curl"], debian: ["mpv", "curl"] },
 	files: { "mpv.conf": CONF, "mpv.sh": { content: MPV, mode: 0o755 } },
 	commands: ["./mpv.sh"],
 } satisfies TerminalApp;
