@@ -89,7 +89,7 @@ export default {
 		"site.sh": { content: SITE_SH, mode: 0o755 },
 		"www/index.html": PAGE,
 	},
-packages: { alpine: ["nginx"], arch: ["nginx"], debian: ["nginx"] }
+packages: { alpine: ["nginx"], arch: ["nginx"], debian: ["nginx"] },
 	commands: [
 		"$SUDO ./site.sh",
 		"$SUDO mkdir -p /run/nginx",
