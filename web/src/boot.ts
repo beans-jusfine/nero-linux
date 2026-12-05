@@ -497,9 +497,10 @@ export function start(): void {
 			if (backend === "opfs" && !(await opfsAvailable())) why = "the browser refused OPFS (navigator.storage.getDirectory(), e.g. in a private window)";
 			else if (backend === "opfs") why = await migrationCheck();
 			if (why) {
-				backend = "idb";
-				warn(`Data disk: IndexedDB this load, not OPFS: ${why}`);
-				ui.toast(`The data disk stays in IndexedDB this load: ${why}`);
+				// Never fall back to IndexedDB: that would create a second data disk
+				// and make changes appear to disappear when another distro boots.
+				// Keep the existing OPFS/IndexedDB data untouched and stop this boot.
+				throw new Error(`The shared OPFS data disk is unavailable: ${why}. No alternate disk was opened.`);
 			}
 			if (backend === "idb" && typeof indexedDB === "undefined") {
 				data = { disk: null, lock, backend, reason: "no IndexedDB in this browser" };
@@ -2032,7 +2033,7 @@ export function start(): void {
 			if (/^distro: /.test((e as Error)?.message ?? "")) throw tag(e, "distro", "kernel");
 			const be = e instanceof BootError ? e : undefined;
 			// A default worker that could not start (its JSPI, the module): the page's thread, one CPU.
-			if (cfg.worker && !cfg.workerAsked && be?.stage === "support" && bootUpOnce(`the kernel worker did not start (${be.message})`, false, true)) return;
+			if (cfg.worker && !cfg.data && !cfg.workerAsked && be?.stage === "support" && bootUpOnce(`the kernel worker did not start (${be.message})`, false, true)) return;
 			// Several CPUs that did not start (the worker, its JSPI, the shared memory): one CPU.
 			if (smp && bootUpOnce(`booting on ${cfg.cpus} CPUs failed (${(e as Error)?.message ?? e})`)) return;
 			if (cfg.worker && be?.stage === "support") throw tag(e, "worker", "boot");
