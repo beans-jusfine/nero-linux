@@ -251,6 +251,13 @@ for g in wheel audio video input users; do
 done
 
 install_user "$stage" /bin/bash wheel audio video input users
+# The terminal starts an interactive non-login Bash in some launch paths, so
+# /etc/profile.d/kw-prompt.sh is not guaranteed to be sourced. Override the
+# upstream Arch PS1 in the default user's .bashrc as well, hiding user@arch.
+cat >> "$stage/home/user/.bashrc" <<'EOF'
+# NERO: keep the terminal prompt distro-neutral.
+PS1='\\[\\033[36m\\]\\w \\[\\033[35m\\]⇒\\[\\033[0m\\] '
+EOF
 install_readme "$stage" arch NAME="Arch Linux ARM (AArch64)" USERLAND="glibc, pacman" PKG="sudo pacman -S" MIRROR="the official Arch Linux ARM repositories" AUTO=0 DISTRO=arch REPO=https://github.com/pithings/unkernel
 
 echo arch > "$stage/etc/hostname"
