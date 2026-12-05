@@ -36,12 +36,17 @@ jobs:
           KW_MIRROR: https://nero-linux.pages.dev/release-assets
           GITHUB_TOKEN: ${{ github.token }}
         run: pnpm build:web
-      - name: Check Cloudflare output
+      - name: Inspect and check Cloudflare output
         working-directory: web
         run: |
-          pwd
-          test -s dist/index.html
-          test -s dist/_worker.js/index.js
+          echo "Working directory: $(pwd)"
+          echo "Top-level build output:"
+          ls -la
+          echo "Candidate generated entrypoints:"
+          find .. -maxdepth 5 -type f \( -path '*/dist/index.html' -o -path '*/dist/_worker.js/index.js' \) -print
+          echo "Checking expected Cloudflare Pages output..."
+          test -s dist/index.html || { echo "::error::Missing dist/index.html"; exit 1; }
+          test -s dist/_worker.js/index.js || { echo "::error::Missing dist/_worker.js/index.js"; exit 1; }
           echo "Website output is ready; no kernel or EROFS build was run."
       - name: Deploy website to Cloudflare Pages
         env:
