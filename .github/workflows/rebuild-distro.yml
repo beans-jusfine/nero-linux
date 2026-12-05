@@ -63,7 +63,7 @@ jobs:
           const index = JSON.parse(fs.readFileSync(dir + "/distros.json", "utf8"));
           for (const d of index.distros) {
             if (!fs.existsSync(dir + "/" + d.file)) throw new Error("Release is missing " + d.file);
-            fs.writeFileSync(dir + "/" + d.name + ".id", d.image + "\\n");
+            fs.writeFileSync(dir + "/" + d.name + ".id", d.image + "\n");
           }
           NODE
           cat vendor/build/distro/distros.json
