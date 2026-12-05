@@ -449,8 +449,9 @@ export function start(): void {
 		try {
 			st = await dataStores();
 		} catch (e) {
-			ui.hostLog(`[host] data disk: cannot read what IndexedDB and OPFS hold: ${(e as Error)?.message ?? e}`);
-			return null;
+			const reason = `cannot inspect existing data stores: ${(e as Error)?.message ?? e}`;
+			ui.hostLog(`[host] data disk: ${reason}; refusing to create or attach another disk`);
+			return reason;
 		}
 		const { idb, opfs } = st;
 		if (idb.exists && idb.fenced) {
@@ -509,7 +510,7 @@ export function start(): void {
 				data = { disk: null, lock, backend, reason: "no IndexedDB in this browser" };
 			} else {
 				data = { disk: null, lock, backend, from: "bundled in the kernel", spec: true };
-				return [{ kind: "data", template: "bundled", mode: "persistent", backend, size, optional: true }];
+				return [{ kind: "data", template: "bundled", mode: "persistent", backend, size, optional: false }];
 			}
 		}
 		KW.dataDisk = null;
