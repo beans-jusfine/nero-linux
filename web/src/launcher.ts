@@ -126,32 +126,34 @@ export function setLauncher(open: boolean): void {
 export const toggleLauncher = (): void => setLauncher(!ui$().get().launcher);
 
 /** Debian package names whose Arch Linux equivalents differ. */
-const ARCH_PACKAGE_NAMES: Record<string, string> = {
-	"libegl1": "mesa", "libegl-mesa0": "mesa", "libgles2": "mesa",
-	"libgl1-mesa-dri": "mesa", "libglx-mesa0": "mesa",
-	"libvulkan1": "vulkan-icd-loader", "libgomp1": "gcc-libs",
-	"libssl3t64": "openssl", "libva2": "libva", "libva-drm2": "libva",
-	"fonts-liberation": "ttf-liberation", "fonts-dejavu-core": "ttf-dejavu",
-	"dbus-daemon": "dbus", "dbus-x11": "dbus",
-	"libfontconfig1": "fontconfig", "libxcb-cursor0": "xcb-util-cursor",
-	"libarchive-tools": "libarchive", "libdecor-0-plugin-1-cairo": "libdecor",
-	"xserver-xorg-core": "xorg-server", "xserver-xorg-input-evdev": "xf86-input-evdev",
-	"libwayland-client0": "wayland", "libwayland-cursor0": "wayland",
-	"libwayland-egl1": "wayland", "libxkbcommon0": "libxkbcommon",
-	"libasound2t64": "alsa-lib", "libglib2.0-0t64": "glib2",
-	"python3": "python", "golang-go": "go", "sqlite3": "sqlite",
-	"valkey-server": "valkey", "valkey-tools": "valkey", "rustc": "rust",
-	"firefox-esr": "firefox", "openjdk-21-jre": "jre21-openjdk",
-	"pipx": "python-pipx", "espeak": "espeak-ng", "gtk-4-examples": "gtk4-demos",
-	"librsvg2-common": "librsvg",
-	"libgl1": "libglvnd", "libglx0": "libglvnd",
-	"libgtk-4-1": "gtk4", "libgtk-3-0": "gtk3",
-	"libcairo2": "cairo", "libpango-1.0-0": "pango",
-	"libx11-6": "libx11", "libxext6": "libxext", "libxrender1": "libxrender",
-	"libxrandr2": "libxrandr", "libxfixes3": "libxfixes",
-	"libxcursor1": "libxcursor", "libxi6": "libxi", "libxinerama1": "libxinerama",
-	"libxss1": "libxss", "libxtst6": "libxtst", "libxcomposite1": "libxcomposite",
-	"libxdamage1": "libxdamage", "libxkbfile1": "libxkbfile",
+const ARCH_PACKAGE_NAMES: Record<string, string[]> = {
+	"libegl1": ["mesa"], "libegl-mesa0": ["mesa"], "libgles2": ["mesa"],
+	"libgl1-mesa-dri": ["mesa"], "libglx-mesa0": ["mesa"],
+	"libvulkan1": ["vulkan-icd-loader"], "libgomp1": ["gcc-libs"],
+	"libssl3t64": ["openssl"], "libva2": ["libva"], "libva-drm2": ["libva"],
+	"fonts-liberation": ["ttf-liberation"], "fonts-dejavu-core": ["ttf-dejavu"],
+	"dbus-daemon": ["dbus"], "dbus-x11": ["dbus"],
+	"libfontconfig1": ["fontconfig"], "libxcb-cursor0": ["xcb-util-cursor"],
+	"libarchive-tools": ["libarchive"], "libdecor-0-plugin-1-cairo": ["libdecor"],
+	"xserver-xorg-core": ["xorg-server"], "xserver-xorg-input-evdev": ["xf86-input-evdev"],
+	"x11-xserver-utils": ["xorg-xrandr", "xorg-xset", "xorg-xsetroot", "xorg-xrdb", "xorg-xprop"],
+	"x11-apps": ["xorg-xeyes", "xorg-xclock", "xorg-xcalc", "xorg-xlogo", "xorg-xmessage"],
+	"libwayland-client0": ["wayland"], "libwayland-cursor0": ["wayland"],
+	"libwayland-egl1": ["wayland"], "libxkbcommon0": ["libxkbcommon"],
+	"libasound2t64": ["alsa-lib"], "libglib2.0-0t64": ["glib2"],
+	"python3": ["python"], "golang-go": ["go"], "sqlite3": ["sqlite"],
+	"valkey-server": ["valkey"], "valkey-tools": ["valkey"], "rustc": ["rust"],
+	"firefox-esr": ["firefox"], "openjdk-21-jre": ["jre21-openjdk"],
+	"pipx": ["python-pipx"], "espeak": ["espeak-ng"], "gtk-4-examples": ["gtk4-demos"],
+	"librsvg2-common": ["librsvg"],
+	"libgl1": ["libglvnd"], "libglx0": ["libglvnd"],
+	"libgtk-4-1": ["gtk4"], "libgtk-3-0": ["gtk3"],
+	"libcairo2": ["cairo"], "libpango-1.0-0": ["pango"],
+	"libx11-6": ["libx11"], "libxext6": ["libxext"], "libxrender1": ["libxrender"],
+	"libxrandr2": ["libxrandr"], "libxfixes3": ["libxfixes"],
+	"libxcursor1": ["libxcursor"], "libxi6": ["libxi"], "libxinerama1": ["libxinerama"],
+	"libxss1": ["libxss"], "libxtst6": ["libxtst"], "libxcomposite1": ["libxcomposite"],
+	"libxdamage1": ["libxdamage"], "libxkbfile1": ["libxkbfile"],
 };
 
 /** Arch packages whose names are already the same in Debian and Arch. */
@@ -176,9 +178,9 @@ function archPackages(d: TerminalApp): string[] | undefined {
 	if (!debian) return undefined;
 	const mapped: string[] = [];
 	for (const name of debian) {
-		const arch = ARCH_PACKAGE_NAMES[name] ?? (ARCH_SAME_PACKAGES.has(name) ? name : undefined);
+		const arch = ARCH_PACKAGE_NAMES[name] ?? (ARCH_SAME_PACKAGES.has(name) ? [name] : undefined);
 		if (!arch) return undefined;
-		if (!mapped.includes(arch)) mapped.push(arch);
+		for (const pkg of arch) if (!mapped.includes(pkg)) mapped.push(pkg);
 	}
 	return mapped;
 }
