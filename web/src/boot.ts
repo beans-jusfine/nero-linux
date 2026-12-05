@@ -347,6 +347,9 @@ export function start(): void {
 		});
 	}
 	async function openData(module: WebAssembly.Module, size: number | undefined): Promise<BlockDevice[]> {
+		// OPFS needs synchronous access handles in a worker. Never open an IndexedDB
+		// substitute on the page thread: it would be a different disk.
+		if (cfg.data) throw new Error("The shared data disk requires worker mode with OPFS; refusing to open a separate IndexedDB disk.");
 		// Opening IndexedDB, the tab lock, and loading the stored blocks (or seeding from the template).
 		const t0 = performance.now();
 		if (cfg.datastoreWhy) dataLog(`[host] data disk: IndexedDB, not OPFS: ${cfg.datastoreWhy}`);
