@@ -218,6 +218,6 @@ export default {
 		"seed.txt": SEED,
 		"showcase.sh": { content: SHOWCASE, mode: 0o755 },
 	},
-	packages: { alpine: ["valkey", "valkey-cli"], debian: ["valkey-server", "valkey-tools"] },
+packages: { alpine: ["valkey", "valkey-cli"], arch: ["valkey"], debian: ["valkey-server", "valkey-tools"] }
 	commands: ["./start.sh", "./seed.sh", "./showcase.sh", "valkey-cli"],
 } satisfies TerminalApp;
