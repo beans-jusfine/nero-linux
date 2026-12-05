@@ -287,7 +287,7 @@ export default {
 		// Debian: no cluster of the package's own at install (postgresql-common).
 		"/etc/postgresql-common/createcluster.d/kw-demo.conf": "# The unkernel PostgreSQL demo makes its own cluster (start.sh).\ncreate_main_cluster = false\n",
 	},
-packages: { alpine: ["postgresql18", "su-exec"], arch: ["postgresql"], debian: ["postgresql"] }
+packages: { alpine: ["postgresql18", "su-exec"], arch: ["postgresql"], debian: ["postgresql"] },
 	commands: [
 		"$SUDO ./start.sh",
 		"./seed.sh",
