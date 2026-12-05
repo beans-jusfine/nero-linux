@@ -278,6 +278,8 @@ export default defineConfig({
 			hooks: {
 				compiled(n) { output = { dir: n.options.output.dir, publicDir: n.options.output.publicDir, preset: n.options.preset }; },
 			},
+			// The app is a static SPA: emit its renderer template as the Pages homepage.
+			prerender: { routes: ["/"] },
 			routeRules: {
 				// Cross-origin isolation (secure contexts only), so SharedArrayBuffer
 				// is available. The kernel does not need it yet (its memory is not shared).
