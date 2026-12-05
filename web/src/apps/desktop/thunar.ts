@@ -22,6 +22,6 @@ export default {
 	icon: { svg: '<path opacity=".7" d="M3 6a2 2 0 0 1 2-2h4.2a2 2 0 0 1 1.4.6L12 6h7a2 2 0 0 1 2 2v1H3Z"/><path d="M3 10.5h18V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>' },
 	colors: ["#facc15", "#a16207"],
 	needs: { net: true, wayland: true },
-packages: { arch: ["thunar", "dbus", "librsvg"], debian: ["thunar", "dbus-daemon", "librsvg2-common"] }
+packages: { arch: ["thunar", "dbus", "librsvg"], debian: ["thunar", "dbus-daemon", "librsvg2-common"] },
 	commands: ["dbus-run-session -- thunar \"$HOME\""],
 } satisfies TerminalApp;
