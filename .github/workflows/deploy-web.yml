@@ -34,7 +34,7 @@ jobs:
           KW_GITHUB_REPO: beans-jusfine/nero-linux
           KW_KERNEL_RELEASE: arch-20261204-1747
           KW_MIRROR: https://nero-linux.pages.dev/release-assets
-          KW_WISP: wss://nero-wisp.onrender.com/wisp/
+          KW_WISP: wss://nero-wisp-production.up.railway.app/wisp/
           GITHUB_TOKEN: ${{ github.token }}
         run: pnpm build:web
       - name: Inspect and check Cloudflare output
