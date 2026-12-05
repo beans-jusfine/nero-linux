@@ -1,0 +1,112 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+name: Rebuild one distro
+
+on:
+  workflow_call:
+    inputs:
+      distro:
+        description: Distro image to rebuild
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rebuild-distro-${{ inputs.distro }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  rebuild:
+    name: Rebuild ${{ inputs.distro }} only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: 0.16.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      - name: Install distro build tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends \
+            curl ca-certificates gnupg qemu-user-static binfmt-support \
+            python3 e2fsprogs patch xz-utils zstd gzip tar coreutils util-linux
+
+      - name: Resolve existing release and fetch its base bundle and images
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$(gh release view --json tagName --jq .tagName)"
+          echo "tag=$tag" >> "$GITHUB_ENV"
+          mkdir -p vendor/build/distro vendor/build/bundle
+          gh release download "$tag" --dir vendor/build/distro \
+            --pattern '*.erofs' --pattern 'distros.json' --pattern 'unkernel.wasm'
+          mv vendor/build/distro/unkernel.wasm vendor/build/bundle/unkernel.wasm
+          test -s vendor/build/bundle/unkernel.wasm
+          test -s vendor/build/distro/distros.json
+          echo "Updating existing release: $tag"
+          cat vendor/build/distro/distros.json
+
+      - name: Restore distro download cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            vendor/downloads
+            vendor/toolchain/erofs-utils
+          key: distro-${{ inputs.distro }}-${{ hashFiles('guest/tools/pins.sh', 'guest/distro/**/pins.sh', 'guest/tools/erofs-utils.sh', 'guest/tools/erofs-utils-patches/**') }}
+          restore-keys: |
+            distro-${{ inputs.distro }}-
+            distro-
+
+      - name: Build only the selected distro
+        env:
+          DISTRO: ${{ inputs.distro }}
+        run: |
+          case "$DISTRO" in alpine|arch|debian) ;; *) echo "::error::Unknown distro: $DISTRO"; exit 2 ;; esac
+          guest/build.sh distro "$DISTRO"
+          test -s "vendor/build/distro/$DISTRO.erofs"
+          test -s vendor/build/distro/distros.json
+          cat vendor/build/distro/distros.json
+
+      - name: Verify index and image hashes
+        env:
+          DISTRO: ${{ inputs.distro }}
+        run: |
+          node --input-type=module - "$DISTRO" <<'NODE'
+          import fs from "node:fs";
+          import crypto from "node:crypto";
+          const name = process.argv[2];
+          const dir = "vendor/build/distro";
+          const index = JSON.parse(fs.readFileSync(dir + "/distros.json", "utf8"));
+          const names = index.distros.map(d => d.name).sort().join(",");
+          if (names !== "alpine,arch,debian") throw new Error("Unexpected distro set: " + names);
+          const item = index.distros.find(d => d.name === name);
+          if (!item || item.file !== name + ".erofs") throw new Error("Missing rebuilt " + name + " EROFS entry");
+          const bytes = fs.readFileSync(dir + "/" + item.file);
+          const sha = crypto.createHash("sha256").update(bytes).digest("hex");
+          if (bytes.length !== item.size || sha !== item.sha256 || !item.image) throw new Error("Index does not match rebuilt image");
+          console.log("Verified", item.file, bytes.length, sha, item.image);
+          NODE
+
+      - name: Replace only this distro image and the index on the existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISTRO: ${{ inputs.distro }}
+        run: |
+          gh release upload "$tag" \
+            "vendor/build/distro/$DISTRO.erofs" \
+            vendor/build/distro/distros.json \
+            --clobber
+          echo "Updated $DISTRO.erofs and distros.json on $tag; other release assets were left untouched."
