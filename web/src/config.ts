@@ -671,7 +671,11 @@ export function readConfig(search: string = location.search, saved: Record<strin
 	const inlineOnce = takeOnce(INLINE_ONCE_KEY);
 	const workerAsked = params.has("worker");
 	const workerDefault = !inlineOnce && typeof SharedArrayBuffer === "function" && crossOriginIsolated === true && typeof Worker === "function";
-	const workerParam = workerAsked ? params.get("worker") === "1" : workerDefault;
+	// The persistent data disk is OPFS and needs synchronous handles in a worker.
+	// Keep every distro on that same backend; never let ?worker=0 or a one-load
+	// inline fallback silently select a second IndexedDB copy.
+	const dataEnabled = params.get("data") !== "0";
+	const workerParam = dataEnabled ? typeof Worker === "function" : workerAsked ? params.get("worker") === "1" : workerDefault;
 	// CPUs: as many as asked where the page can, never more than the host's
 	// threads; by default the suggestion, in worker mode where the page can
 	// boot the SMP kernel. The suggestion leaves half the threads to the host
