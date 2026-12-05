@@ -61,4 +61,4 @@ jobs:
             echo "::error::Missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID repository secret."
             exit 1
           fi
-          npx --yes wrangler@4 pages deploy dist --project-name nero-linux --branch main
+          npx --yes wrangler@4 pages deploy dist --project-name nero-linux --branch "${GITHUB_REF_NAME}"
