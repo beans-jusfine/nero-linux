@@ -145,6 +145,7 @@ const ARCH_PACKAGE_NAMES: Record<string, string[]> = {
 	"valkey-server": ["valkey"], "valkey-tools": ["valkey"], "rustc": ["rust"],
 	"firefox-esr": ["firefox"], "openjdk-21-jre": ["jre21-openjdk"],
 	"pipx": ["python-pipx"], "espeak": ["espeak-ng"], "gtk-4-examples": ["gtk4-demos"],
+	"xfdesktop4": ["xfdesktop"],
 	"librsvg2-common": ["librsvg"],
 	"libgl1": ["libglvnd"], "libglx0": ["libglvnd"],
 	"libgtk-4-1": ["gtk4"], "libgtk-3-0": ["gtk3"],
@@ -159,7 +160,7 @@ const ARCH_PACKAGE_NAMES: Record<string, string[]> = {
 /** Arch packages whose names are already the same in Debian and Arch. */
 const ARCH_SAME_PACKAGES = new Set([
 	"git", "tig", "htop", "mc", "tree", "curl", "ca-certificates", "rsync",
-	"zstd", "vulkan-tools", "fontconfig", "xwayland", "nginx", "sqlite",
+	"zstd", "vulkan-tools", "fontconfig", "jq", "xwayland", "nginx", "sqlite",
 	"postgresql", "valkey", "bluez", "go", "neovim", "picocom", "tmux",
 	"mpv", "mpg123", "thunar", "xfce4-session", "xfwm4",
 	"xfce4-panel", "xfdesktop4", "xfce4-settings", "xfce4-terminal",
