@@ -66,7 +66,7 @@
 // An app runs once at a time: launching one whose window is open (a window
 // named after it, even after run.sh ended) shows that window instead, and
 // one being installed shows its installer.
-// An app names its packages per distro (`packages: { alpine, debian }`), since
+// An app names its packages per distro (`packages: { alpine, arch, debian }`), since
 // the names differ; its scripts handle what else differs (paths, wget on
 // Alpine and curl on Debian, apk's or dpkg's database). Alpine's come from
 // main; an app with `community` enables community first (lazy in the image,
@@ -92,7 +92,7 @@ import { termWindow } from "./termtabs.ts";
 import { startTransfer } from "./transfers.ts";
 import { wm } from "./wm.ts";
 
-const DISTROS: Distro[] = ["alpine", "debian"];
+const DISTROS: Distro[] = ["alpine", "arch", "debian"];
 const isDistro = (s: string): s is Distro => (DISTROS as string[]).includes(s);
 
 /** What had the keyboard focus when the launcher opened (null: nothing, the page's body). */
@@ -136,7 +136,7 @@ export function appPackages(d: TerminalApp): string[] {
 	return isDistro(g) ? d.packages?.[g] ?? [] : [];
 }
 
-const DISTRO_NAMES: Record<Distro, string> = { alpine: "Alpine", debian: "Debian" };
+const DISTRO_NAMES: Record<Distro, string> = { alpine: "Alpine", arch: "Arch Linux", debian: "Debian" };
 
 /** Why the app cannot run on this page, or null. */
 export function unavailable(d: AppDef): string | null {
@@ -232,6 +232,7 @@ function installedTest(d: TerminalApp): string {
 	if (!pkgs.length) return "";
 	const pk = pkgs.map(q).join(" ");
 	if (KW.config.guest === "alpine") return `apk info -e ${pk} >/dev/null 2>&1`;
+	if (KW.config.guest === "arch") return `pacman -Q ${pk} >/dev/null 2>&1`;
 	return `[ "$(dpkg-query -W -f='\${db:Status-Status}\\n' ${pk} 2>/dev/null | grep -cx installed)" = ${pkgs.length} ]`;
 }
 
@@ -251,6 +252,9 @@ export function installScript(d: TerminalApp): string | null {
 	let install: string;
 	if (KW.config.guest === "alpine") {
 		install = (d.community ? step("$SUDO /etc/kw-apk-enable   # community") : "") + step(`$SUDO apk add ${pkgs.join(" ")}`, `$SUDO apk add ${pk}`);
+	} else if (KW.config.guest === "arch") {
+		// Install only the requested packages. Do not run -Syu: that would upgrade the whole system.
+		install = step(`$SUDO pacman -S --needed --noconfirm ${pkgs.join(" ")}`, `$SUDO pacman -S --needed --noconfirm ${pk}`);
 	} else {
 		// stdin from /dev/null: dpkg would eat what was typed ahead. The image's
 		// package lists are baked in and age: when a version is gone from the
