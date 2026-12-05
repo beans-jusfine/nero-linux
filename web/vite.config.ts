@@ -266,6 +266,8 @@ export default defineConfig({
 			// gitignored): never part of a build.
 			ignore: ["public/distros/**"],
 			handlers: [
+				// Same-origin streaming access to immutable GitHub release assets.
+				{ route: "/release-assets/**", handler: "./server/release-assets/[...path].ts" },
 				// The guest preview (src/preview.ts): /vm/** reaches the server only when the
 				// service worker (public/vm-sw.js, served at /vm-sw.js) did not answer.
 				{ route: "/vm/**", handler: "./server/vm.ts" },
