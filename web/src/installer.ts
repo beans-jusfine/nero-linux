@@ -326,7 +326,7 @@ export function packageParser(distro: Distro): (line: string) => PackageLine {
 	}
 	if (distro === "arch") {
 		return (line) => {
-			let m = /^Packages \\((\\d+)\\)\\s*$/.exec(line);
+			let m = /^Packages \\((\\d+)\\)/.exec(line);
 			if (m) { total = Number(m[1]); return { step: `Preparing ${total} packages…` }; }
 			m = /^\\((\\d+)\\/(\\d+)\\) (?:installing|upgrading|reinstalling|downgrading) /.exec(line);
 			if (m) {
