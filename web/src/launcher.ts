@@ -143,7 +143,7 @@ const ARCH_PACKAGE_NAMES: Record<string, string> = {
 	"valkey-server": "valkey", "valkey-tools": "valkey", "rustc": "rust",
 	"firefox-esr": "firefox", "openjdk-21-jre": "jre21-openjdk",
 	"pipx": "python-pipx", "espeak": "espeak-ng", "gtk-4-examples": "gtk4-demos",
-	"librsvg2-common": "librsvg", "libegl1": "mesa",
+	"librsvg2-common": "librsvg",
 	"libgl1": "libglvnd", "libglx0": "libglvnd",
 	"libgtk-4-1": "gtk4", "libgtk-3-0": "gtk3",
 	"libcairo2": "cairo", "libpango-1.0-0": "pango",
