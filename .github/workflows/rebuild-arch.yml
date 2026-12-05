@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+name: Rebuild Arch
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  rebuild:
+    uses: ./.github/workflows/rebuild-distro.yml
+    with:
+      distro: arch
+    permissions:
+      contents: write
