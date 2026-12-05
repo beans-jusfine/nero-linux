@@ -483,6 +483,6 @@ export default {
 		"remove.sql": REMOVE,
 		"sqliterc": SQLITERC,
 	},
-	packages: { alpine: ["sqlite"], debian: ["sqlite3"] },
+packages: { alpine: ["sqlite"], arch: ["sqlite"], debian: ["sqlite3"] }
 	commands: ["./snapshot.sh", "sqlite3 system.db '.read showcase.sql'", "sqlite3 -init sqliterc system.db"],
 } satisfies TerminalApp;
