@@ -39,7 +39,7 @@ jobs:
       - name: Check Cloudflare output
         run: |
           test -s web/dist/index.html
-          test -s web/dist/_worker.js
+          test -s web/dist/_worker.js/index.js
           echo "Website output is ready; no kernel or EROFS build was run."
       - name: Deploy website to Cloudflare Pages
         env:
