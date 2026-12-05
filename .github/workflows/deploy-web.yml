@@ -37,17 +37,20 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: pnpm build:web
       - name: Check Cloudflare output
+        working-directory: web
         run: |
-          test -s web/dist/index.html
-          test -s web/dist/_worker.js/index.js
+          pwd
+          test -s dist/index.html
+          test -s dist/_worker.js/index.js
           echo "Website output is ready; no kernel or EROFS build was run."
       - name: Deploy website to Cloudflare Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        working-directory: web
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::error::Missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID repository secret."
             exit 1
           fi
-          npx --yes wrangler@4 pages deploy web/dist --project-name nero-linux --branch main
+          npx --yes wrangler@4 pages deploy dist --project-name nero-linux --branch main
