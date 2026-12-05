@@ -326,18 +326,18 @@ export function packageParser(distro: Distro): (line: string) => PackageLine {
 	}
 	if (distro === "arch") {
 		return (line) => {
-			let m = /^\\s*\\((\\d+)\\/(\\d+)\\) (checking|loading|installing|upgrading|removing) (.+)$/i.exec(line);
+			let m = /^\s*\((\d+)\/(\d+)\) (checking|loading|installing|upgrading|removing) (.+)$/i.exec(line);
 			if (m) {
 				const i = Number(m[1]), n = Number(m[2]), action = m[3]!.toLowerCase();
 				const unsafe = action === "installing" || action === "upgrading" || action === "removing";
 				return { done: n ? (i - 1) / n : 0, step: `${action[0]!.toUpperCase()}${action.slice(1)} ${i} of ${n} packages…`, unsafe };
 			}
-			if (/^\\s*\\(\\d+\\/\\d+\\) checking/.test(line)) return { step: "Checking packages…" };
-			if (/^:: Retrieving packages/.test(line) || /\\s100%\\s/.test(line)) return { step: "Downloading packages…" };
+			if (/^\s*\(\d+\/\d+\) checking/.test(line)) return { step: "Checking packages…" };
+			if (/^:: Retrieving packages/.test(line) || /\s100%\s/.test(line)) return { step: "Downloading packages…" };
 			if (/^:: Running .* hooks/.test(line)) return { step: "Finishing…" , unsafe: true };
 			if (/^error:/.test(line)) return { step: "Package installation failed" };
 			if (/^warning:.*lock/.test(line)) return { step: "Waiting for another package install…" };
-			if (/^\\$ .*pacman -S/.test(line)) return { step: "Installing packages…" };
+			if (/^\$ .*pacman -S/.test(line)) return { step: "Installing packages…" };
 			return {};
 		};
 	}
