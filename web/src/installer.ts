@@ -324,6 +324,26 @@ export function packageParser(distro: Distro): (line: string) => PackageLine {
 			return {};
 		};
 	}
+	if (distro === "arch") {
+		return (line) => {
+			let m = /^Packages \\((\\d+)\\)\\s*$/.exec(line);
+			if (m) { total = Number(m[1]); return { step: `Preparing ${total} packages…` }; }
+			m = /^\\((\\d+)\\/(\\d+)\\) (?:installing|upgrading|reinstalling|downgrading) /.exec(line);
+			if (m) {
+				const i = Number(m[1]), n = Number(m[2]);
+				return { done: n ? (i - 1) / n : 0, step: `Installing ${i} of ${n} packages…`, unsafe: true };
+			}
+			if (/^:: Synchronizing package databases/.test(line)) return { step: "Synchronizing package databases…" };
+			if (/^:: (?:Resolving dependencies|Looking for conflicting packages)/.test(line)) return { step: "Resolving packages…" };
+			if (/^\\s*(?:checking|loading) package files|^checking package integrity|^checking for file conflicts|^checking available disk space/i.test(line)) return { step: "Checking packages…" };
+			if (/^\\s*downloading /.test(line)) return { step: "Downloading packages…" };
+			if (/^:: Processing package changes/.test(line)) return { step: "Installing packages…", unsafe: true };
+			if (/^:: Running post-transaction hooks/.test(line)) return { step: "Finishing…", unsafe: true };
+			if (/^error:/.test(line)) return { step: "Package installation failed" };
+			return {};
+		};
+	}
+
 	return (line) => {
 		let m = /^dlstatus:(\d+):([\d.]+):(.*)$/.exec(line);
 		if (m) {
