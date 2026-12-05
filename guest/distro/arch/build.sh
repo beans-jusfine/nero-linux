@@ -182,7 +182,7 @@ EOF
 sudo "$qemu" -L "$stage" "$stage/usr/bin/pacman" \
 	--root "$stage" --dbpath "$stage/var/lib/pacman" --cachedir "$pkg_cache" \
 	--config "$pacman_conf" --hookdir "$empty_hooks" --noconfirm -Syw \
-	sudo archlinuxarm-keyring cryptsetup curl libarchive libngtcp2 libsasl openssh pacman
+	sudo archlinuxarm-keyring cryptsetup curl libarchive libngtcp2 libsasl openssh openssl-3 pacman
 
 packages=("$pkg_cache"/*.pkg.tar.*)
 [ -e "${packages[0]}" ] || { echo "arch: pacman downloaded no packages" >&2; exit 1; }
