@@ -125,15 +125,70 @@ export function setLauncher(open: boolean): void {
 }
 export const toggleLauncher = (): void => setLauncher(!ui$().get().launcher);
 
+/** Debian package names whose Arch Linux equivalents differ. */
+const ARCH_PACKAGE_NAMES: Record<string, string> = {
+	"libegl1": "mesa", "libegl-mesa0": "mesa", "libgles2": "mesa",
+	"libgl1-mesa-dri": "mesa", "libglx-mesa0": "mesa",
+	"libvulkan1": "vulkan-icd-loader", "libgomp1": "gcc-libs",
+	"libssl3t64": "openssl", "libva2": "libva", "libva-drm2": "libva",
+	"fonts-liberation": "ttf-liberation", "fonts-dejavu-core": "ttf-dejavu",
+	"dbus-daemon": "dbus", "dbus-x11": "dbus",
+	"libfontconfig1": "fontconfig", "libxcb-cursor0": "xcb-util-cursor",
+	"libarchive-tools": "libarchive", "libdecor-0-plugin-1-cairo": "libdecor",
+	"xserver-xorg-core": "xorg-server", "xserver-xorg-input-evdev": "xf86-input-evdev",
+	"libwayland-client0": "wayland", "libwayland-cursor0": "wayland",
+	"libwayland-egl1": "wayland", "libxkbcommon0": "libxkbcommon",
+	"libasound2t64": "alsa-lib", "libglib2.0-0t64": "glib2",
+	"librsvg2-common": "librsvg", "libegl1": "mesa",
+	"libgl1": "libgl", "libglx0": "libglvnd",
+	"libgtk-4-1": "gtk4", "libgtk-3-0": "gtk3",
+	"libcairo2": "cairo", "libpango-1.0-0": "pango",
+	"libx11-6": "libx11", "libxext6": "libxext", "libxrender1": "libxrender",
+	"libxrandr2": "libxrandr", "libxfixes3": "libxfixes",
+	"libxcursor1": "libxcursor", "libxi6": "libxi", "libxinerama1": "libxinerama",
+	"libxss1": "libxss", "libxtst6": "libxtst", "libxcomposite1": "libxcomposite",
+	"libxdamage1": "libxdamage", "libxkbfile1": "libxkbfile",
+};
+
+/** Arch packages whose names are already the same in Debian and Arch. */
+const ARCH_SAME_PACKAGES = new Set([
+	"git", "tig", "htop", "mc", "tree", "curl", "ca-certificates", "rsync",
+	"zstd", "vulkan-tools", "fontconfig", "xwayland", "nginx", "sqlite",
+	"postgresql", "valkey", "bluez", "go", "neovim", "picocom", "tmux",
+	"python3", "mpv", "mpg123", "thunar", "xfce4-session", "xfwm4",
+	"xfce4-panel", "xfdesktop4", "xfce4-settings", "xfce4-terminal",
+	"chromium", "firefox", "mesa-utils", "glmark2", "kmscube", "vkmark",
+	"galculator", "l3afpad", "xpaint", "armagetronad", "blobby",
+	"bzflag", "chromium-bsu", "freedoom", "extremetuxracer",
+	"foobillardplus", "four-in-a-row", "lugaru", "neverball", "openarena",
+	"pinball", "supertuxkart", "tali", "teeworlds", "trigger-rally", "xmoto",
+	"sgt-puzzles", "foot", "gtkterm", "thonny", "espeak",
+]);
+
+/** Translate a complete Debian package list, or return undefined if an equivalent is unknown. */
+function archPackages(d: TerminalApp): string[] | undefined {
+	if (d.packages?.arch) return d.packages.arch;
+	const debian = d.packages?.debian;
+	if (!debian) return undefined;
+	const mapped: string[] = [];
+	for (const name of debian) {
+		const arch = ARCH_PACKAGE_NAMES[name] ?? (ARCH_SAME_PACKAGES.has(name) ? name : undefined);
+		if (!arch) return undefined;
+		if (!mapped.includes(arch)) mapped.push(arch);
+	}
+	return mapped;
+}
+
 /** The distros a terminal app runs on, or null for any. */
 export function appDistros(d: TerminalApp): Distro[] | null {
-	return d.packages ? DISTROS.filter((x) => d.packages![x]) : null;
+	if (!d.packages) return null;
+	return DISTROS.filter((x) => x === "arch" ? archPackages(d) !== undefined : !!d.packages?.[x]);
 }
 
 /** The packages a terminal app installs on this boot's distro. */
 export function appPackages(d: TerminalApp): string[] {
 	const g = KW.config.guest;
-	return isDistro(g) ? d.packages?.[g] ?? [] : [];
+	return !isDistro(g) ? [] : g === "arch" ? archPackages(d) ?? [] : d.packages?.[g] ?? [];
 }
 
 const DISTRO_NAMES: Record<Distro, string> = { alpine: "Alpine", arch: "Arch Linux", debian: "Debian" };
