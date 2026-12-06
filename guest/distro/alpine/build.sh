@@ -59,6 +59,14 @@ grep '/community$' "$r" > "$stage/etc/kw-apk-lazy" || { echo "alpine: no communi
 grep -v '/community$' "$r" > "$r.kw" && cat "$r.kw" > "$r" && rm "$r.kw"
 
 install_tree "$here/rootfs" "$stage"
+
+# The shared kw layer's /usr/lib/kw/bin/wland launcher expects this relay
+# at /usr/lib/kw/wlandr. Keep it in the Alpine image itself: Wayland boot
+# must not depend on the Debian image being installed or selected.
+mkdir -p "$stage/usr/lib/kw"
+fetch_verified "$WLANDR_URL" "$dl/$WLANDR_TARBALL" "$WLANDR_SHA256"
+tar -xzf "$dl/$WLANDR_TARBALL" -O wlandr > "$stage/usr/lib/kw/wlandr"
+chmod 755 "$stage/usr/lib/kw/wlandr"
 chmod 400 "$stage/etc/doas.d/kw-user.conf"
 install_common "$stage"
 echo 'hvc0' >> "$stage/etc/securetty"
