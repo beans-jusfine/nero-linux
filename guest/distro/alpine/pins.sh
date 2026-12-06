@@ -13,3 +13,11 @@ ALPINE_APKS="
 doas-6.8.2-r8.apk 7d35ce1a0a76de43f7621e2099e45bfd83e6d8cf667db657633ab1f374d05f72
 doas-sudo-shim-0.2.0-r0.apk 731e5a2b9e564c66c10fa98f5db2dc8f8c55ae31017ec5068744d31116691822
 "
+
+# wland's static aarch64 relay, shared protocol with the base layer's
+# /usr/lib/kw/bin/wland launcher. Alpine carries it in its own image so
+# kw.wayland=1 can start the relay without depending on Debian being present.
+WLANDR_VERSION=v0.1.0-261125-0023837
+WLANDR_TARBALL="wlandr-link-$WLANDR_VERSION-linux-arm64.tar.gz"
+WLANDR_URL="https://github.com/pithings/wland/releases/download/$WLANDR_VERSION/wlandr-link-linux-arm64.tar.gz"
+WLANDR_SHA256=135b4cc69996a9ee443ceda8b7122c2d9ede9101ef38c8db61a94775636baadd
