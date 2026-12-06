@@ -140,6 +140,14 @@ mkdir -p "$stage/usr/lib"
 echo arch > "$stage/usr/lib/kw-distro"
 
 install_tree "$here/rootfs" "$stage"
+
+# The shared kw layer's /usr/lib/kw/bin/wland launcher expects this relay
+# at /usr/lib/kw/wlandr. Keep it in the Arch image itself: Wayland boot
+# must not depend on the Debian image being installed or selected.
+mkdir -p "$stage/usr/lib/kw"
+fetch_verified "$WLANDR_URL" "$dl/$WLANDR_TARBALL" "$WLANDR_SHA256"
+tar -xzf "$dl/$WLANDR_TARBALL" -O wlandr > "$stage/usr/lib/kw/wlandr"
+chmod 755 "$stage/usr/lib/kw/wlandr"
 # Arch normally points /usr/bin/init at systemd; this guest supplies its own PID 1.
 mkdir -p "$stage/usr/bin"
 ln -sfn /usr/local/sbin/kw-init "$stage/usr/bin/init"
