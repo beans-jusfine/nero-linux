@@ -83,12 +83,26 @@ jobs:
         env:
           DISTRO: ${{ inputs.distro }}
           KW_DISTRO_FORMATS: erofs
+          KW_DISTRO_TRACE: ${{ inputs.distro == 'arch' && '1' || '0' }}
         run: |
           case "$DISTRO" in alpine|arch|debian) ;; *) echo "::error::Unknown distro: $DISTRO"; exit 2 ;; esac
           guest/build.sh distro "$DISTRO"
           test -s "vendor/build/distro/$DISTRO.erofs"
           test -s vendor/build/distro/distros.json
           cat vendor/build/distro/distros.json
+
+      - name: Save traced Arch boot file list
+        if: inputs.distro == 'arch'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add guest/distro/arch/boot-files
+          if ! git diff --cached --quiet; then
+            git commit -m "Record Arch boot prefetch files [skip ci]"
+            git push
+          else
+            echo "Arch boot file list is already current."
+          fi
 
       - name: Verify index and image hashes
         env:
